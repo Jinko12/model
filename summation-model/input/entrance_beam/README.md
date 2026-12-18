@@ -1,6 +1,8 @@
 # Entrance beam (not included in the repository)
 
-Put the files of the archived data set here (DOI to be added). 2.89e7 macroparticles, each representing w = 8.641 electrons.
+The entrance-beam particle files are not distributed with this repository and are available from the corresponding author upon
+reasonable request. Place the obtained files in this directory to run `run_model.sh` (2.89e7 macroparticles, each representing
+w = 8.641 electrons).
 
 | File | Bytes | SHA-256 |
 |---|---|---|

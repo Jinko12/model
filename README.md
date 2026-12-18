@@ -13,9 +13,9 @@ midpoint, adds in phase with that of the next microbunch in the next segment.
 
 ## Data
 
-The entrance beam (2.9 × 10⁷ macroparticles from a Genesis 1.3 simulation of a self-seeded FEL, 1.7 GB) and the full outputs are
-too large for this repository; they are archived separately (DOI to be added). The Puffin tests in `puffin-tri3pole/tests/` use a
-small two-segment deck that is included here.
+The full entrance beam (2.9 × 10⁷ macroparticles from a Genesis 1.3 simulation of a self-seeded FEL, 1.7 GB) and the full
+simulation outputs are not included in this repository; they are available from the corresponding author upon reasonable request.
+The Puffin tests in `puffin-tri3pole/tests/` use a small two-segment deck that is included here.
 
 ## Requirements
 

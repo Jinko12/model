@@ -37,7 +37,7 @@ both kinds radiate, and the model sums the fields of all segments.
 | `code/relay_theory_h1.py` | Afterburner design, sum over macroparticles, subtraction of the self-coherence excess, pulse analysis |
 | `zs_relay3m/src/` | Libraries: `puffinlib.py` (screen at 50 m, 31 × 31 points, ±1.5 mm; Puffin interface, unused here), `ptlib.py` (FWHM) |
 | `input/spec.json` | Entrance-beam parameters: λ1 = 0.851529 nm, γ_design = 15644.91, w = 8.641 electrons per macroparticle |
-| `input/entrance_beam/` | Place for the entrance beam (2.89 × 10⁷ macroparticles, 1.7 GB; archived separately, see its README) |
+| `input/entrance_beam/` | Place for the entrance beam (2.89 × 10⁷ macroparticles, 1.7 GB; not included, available upon reasonable request, see its README) |
 | `reference/pulses_q1r75_z22.22_tri_h6_H8_hmin1_n21.npz` | Energy (pJ), peak power (MW), FWHM (zs), good-pulse flag and bunch position of every slot after N = 1, 3, ..., 41 segments, from the run used in the paper |
 | `run_model.sh`, `check_rerun.py` | Run the model as for the paper and compare with `reference/` |
 | `validation/validate_kernel_all_h1.py` | The single-electron field of all 43 segments against an exact Liénard–Wiechert integration (SRW) on the screen, h = 1–12; log included |
