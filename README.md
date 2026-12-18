@@ -1,4 +1,4 @@
-# Code for "Zeptosecond X-Ray Pulse Trains with Free-Electron-Laser Microbunches as Independent Radiation Sources"
+# Code for "Single-Cycle Zeptosecond X-Ray Pulse Trains from Free-Electron-Laser Microbunches"
 
 This repository contains the two codes used for the radiation of the alternating-period afterburner in the paper:
 

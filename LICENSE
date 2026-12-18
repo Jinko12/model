@@ -1,7 +1,6 @@
 BSD 3-Clause License
 
-Copyright (c) 2026, the authors of "Zeptosecond X-Ray Pulse Trains with Free-Electron-Laser Microbunches as
-Independent Radiation Sources".
+Copyright (c) 2026, the authors of "Single-Cycle Zeptosecond X-Ray Pulse Trains from Free-Electron-Laser Microbunches".
 All rights reserved.
 
 The patch in puffin-tri3pole/ modifies Puffin (Copyright (c) 2012-2018 University of Strathclyde), which is distributed
