@@ -1,6 +1,6 @@
 # Entrance beam (not included in the repository)
 
-The entrance-beam particle files are not distributed with this repository and are available from the corresponding author upon
+The entrance-beam particle files are too large to include in this repository and are available from the corresponding author upon
 reasonable request. Place the obtained files in this directory to run `run_model.sh` (2.89e7 macroparticles, each representing
 w = 8.641 electrons).
 
