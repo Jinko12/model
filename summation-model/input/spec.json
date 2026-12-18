@@ -1,0 +1,63 @@
+{
+ "note": "Entrance beam of the alternating-period afterburner: Genesis 1.3 (version 4) particle dump of a single-stage self-seeded FEL (8 GeV, 4 kA, 10 fs; extraction at z = 22.22 m), tracked through the 1.1 m extraction line. data_dir holds the arrays x, xp, y, yp, gamma, tau, n (period index), s of all macroparticles; beam_file is the 60-period window used for the mean gamma.",
+ "particle_file": "Genesis 1.3 particle dump (not included)",
+ "tag": "q1r75_z22.22",
+ "lambda_ref_m": 8.5e-10,
+ "delta_b": -0.0017954960514196825,
+ "lambda_b1_m": 8.51528916807798e-10,
+ "gamma_design": 15644.91217109942,
+ "w_mp": 8.64087806655042,
+ "M": 60,
+ "s_a_m": 1.5468796135036924e-06,
+ "mean_angle2": 1.0322062884734165e-11,
+ "beam_file": "entrance_beam/window.npz",
+ "data_dir": "entrance_beam",
+ "nb": 3527,
+ "sigma_delta_core_mean": 0.0011156383746225233,
+ "bh_core_rms_entrance": [
+  0.4911107467133157,
+  0.3388957728592222,
+  0.2483637964178171,
+  0.1822301283509059,
+  0.13112937480217352,
+  0.09184189164590088,
+  0.06267550463222642,
+  0.04222283122133881,
+  0.028871910085215672,
+  0.02113679779711778,
+  0.016453315920110817,
+  0.014127273991034783
+ ],
+ "twiss_in": {
+  "beta_x": 6.965802962828863,
+  "alpha_x": 0.8632723075082488,
+  "beta_y": 14.445990140443891,
+  "alpha_y": -1.6119687531565268,
+  "emit_nx": 3.999503854316399e-07,
+  "emit_ny": 3.9997368616747967e-07
+ },
+ "matching_line": {
+  "kind": "fodo",
+  "k1_per_m2": [
+   -2.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "drifts_m": [
+   0.5,
+   0.5,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "length_m": 1.1,
+  "gamma_ref": 15644.91217109942,
+  "bstar_m": 6.0,
+  "waist_inside_relay_m": 0.8,
+  "path_rms_zs": null
+ },
+ "radiator": {
+  "lambda_u_m": 0.05
+ }
+}

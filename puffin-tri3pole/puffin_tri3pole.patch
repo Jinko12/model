@@ -1,0 +1,308 @@
+diff -ruN a/puffin/lib/acc_lattice.f90 b/puffin/lib/acc_lattice.f90
+--- a/puffin/lib/acc_lattice.f90
++++ b/puffin/lib/acc_lattice.f90
+@@ -23,6 +23,7 @@
+ use functions
+ use pdiff
+ use GlobalTypes, only: tLatticeElements, tFELFrame, tSimulationFlags, tSimulationContext, tUndulator
++use ParallelSetUp, only: StopCode
+ 
+ implicit none
+ 
+@@ -336,6 +337,28 @@
+           ux_arr(cntu) = 0   ! Temp fix for initialization bug
+           uy_arr(cntu) = 1
+ 
++        else if (zundtype_arr(cntu) == 'tri3pole') then
++
++!         One tri3pole module is ONE three-pole segment of length 1.5 lambda_w.
++!         The three poles end at k_w z = pi, 2 pi, 3 pi, which are step
++!         boundaries only when the number of steps per lambda_w is even.
++
++          if ((nw /= 1_ip) .or. (nperlam < 2_ip) .or. &
++              (mod(nperlam, 2_ip) /= 0_ip) .or. (tapers(cntu) /= 0.0_wp)) then
++            if (tProcInfo_G%qRoot) then
++              print*, 'ERROR - tri3pole module ', cntu, ' in the lattice file:'
++              print*, 'it needs 1 period, an even number (>= 2) of steps per period'
++              print*, 'and zero taper. Got periods, steps per period, taper = ', &
++                      nw, nperlam, tapers(cntu)
++              print*, 'Exiting...'
++            end if
++            call StopCode()
++          end if
++
++          nSteps_arr(cntu) = nint(1.5_wp * real(nw * nperlam, kind=wp))
++          ux_arr(cntu) = 0
++          uy_arr(cntu) = 1
++
+         else if (zundtype_arr(cntu) == 'helical') then
+ 
+           ux_arr(cntu) = 1   ! Temp fix for initialization bug
+diff -ruN a/puffin/lib/setup/setup_calcs.f90 b/puffin/lib/setup/setup_calcs.f90
+--- a/puffin/lib/setup/setup_calcs.f90
++++ b/puffin/lib/setup/setup_calcs.f90
+@@ -82,7 +82,7 @@
+ 
+ 
+     REAL(KIND=WP) :: lam_r_bar, LenZ2, modfact1, sbetaz, aw_rms
+-    LOGICAL :: qOKL
++    LOGICAL :: qOKL, qTri3
+ 
+     qOK = .FALSE.
+ 
+@@ -250,6 +250,21 @@
+ !      zUndType_G = ''
+ !    else
+       zUndType_G = zUndType
++
++!     Without a lattice file the type of the single undulator is never copied
++!     into zundtype_arr in the unpatched code. It is done here for tri3pole
++!     only, so that the stock undulator types behave as before.
++
++      if ((.not. qMod_G) .and. (trim(zUndType_G) == 'tri3pole')) then
++        zundtype_arr(1) = zUndType_G
++        if (taper /= 0.0_wp) then
++          if (tProcInfo_G%qRoot) then
++            print*, 'ERROR - zundType tri3pole needs taper = 0. Got ', taper
++            print*, 'Exiting...'
++          end if
++          call StopCode()
++        end if
++      end if
+ !    end if
+ 
+ 
+@@ -274,6 +289,14 @@
+       sKBetaX_G = 0.0_wp
+       sKBetaY_G = aw / 2 / sqrt(2.0_wp) / rho / gamr
+ 
++    else if (zUndType_G == 'tri3pole') then
++
++      kx_und_G = 0.0_wp
++      ky_und_G = 0.0_wp
++
++      sKBetaX_G = 0.0_wp
++      sKBetaY_G = 0.0_wp
++
+     else if (zUndType_G == 'helical') then
+ 
+       sKBetaX_G = aw / 2 / sqrt(2.0_wp) / rho / gamr
+@@ -306,8 +329,37 @@
+ !    end if
+ 
+ 
++!     A lattice file that mixes tri3pole with the stock undulator types is not
++!     supported: the stock types are matched in and out assuming their own
++!     entrance phase, which a preceding tri3pole segment does not provide.
++
++    if (qMod_G) then
++      if (any(zundtype_arr == 'tri3pole') .and. &
++          (.not. all(zundtype_arr == 'tri3pole'))) then
++        if (tProcInfo_G%qRoot) then
++          print*, 'ERROR - a lattice file that mixes tri3pole with other'
++          print*, 'undulator types is not supported.'
++          print*, 'Exiting...'
++        end if
++        call StopCode()
++      end if
++    end if
++
+     if (qFocussing_G) then
+ 
++!     The in-undulator strong focusing term is multiplied by the field factor
++!     of each module, and tri3pole has no natural focusing: not supported.
++
++      qTri3 = (trim(zUndType_G) == 'tri3pole')
++      if (qMod_G) qTri3 = qTri3 .or. any(zundtype_arr == 'tri3pole')
++      if (qTri3) then
++        if (tProcInfo_G%qRoot) then
++          print*, 'ERROR - qFocussing = .true. is not supported with tri3pole'
++          print*, 'Exiting...'
++        end if
++        call StopCode()
++      end if
++
+       if (sKBetaXSF_G > 0) then
+         sKBetaX_G = sKBetaXSF_G
+       else
+@@ -732,6 +784,7 @@
+ 
+   ctx%frame%rho = srho
+ 
++  zUndType_G = zUndType
+   fx_G = sfx
+   fy_G = sfy
+ 
+@@ -753,7 +806,7 @@
+     sfx = 0.0_wp
+     sfy = 1.0_wp
+ 
+-  else if (zUndType == 'planepole') then
++  else if ((zUndType == 'planepole') .or. (zUndType == 'tri3pole')) then
+ 
+     saw_rms =  saw / sqrt(2.0_wp)
+     fx_G = 0.0_wp   ! Temp fix for initialization bug
+@@ -926,11 +979,28 @@
+ 
+ 
+ 
++  if (trim(zUndType_G) == 'tri3pole') then
++    if ((nperiods /= 1_ip) .or. (stepsPerPeriod < 2_ip) .or. &
++        (mod(stepsPerPeriod, 2_ip) /= 0_ip)) then
++      if (tProcInfo_G%qRoot) then
++        print*, 'ERROR - zundType tri3pole: the main input file needs nPeriods = 1'
++        print*, 'and an even stepsPerPeriod >= 2 (checked also when a lattice'
++        print*, 'file is used). Got nPeriods, stepsPerPeriod = ', nperiods, stepsPerPeriod
++        print*, 'Exiting...'
++      end if
++      call StopCode()
++    end if
++  end if
++
+   if (stepsPerPeriod >= 1) then
+ 
+ 
+     sStepSize = 4.0_WP * pi * frame%rho / real(stepsPerPeriod,kind=wp)
+-    nSteps = nperiods * stepsPerPeriod
++    if (trim(zUndType_G) == 'tri3pole') then
++      nSteps = nint(1.5_wp * real(nperiods * stepsPerPeriod, kind=wp))
++    else
++      nSteps = nperiods * stepsPerPeriod
++    end if
+ 
+   else
+ 
+@@ -946,7 +1016,11 @@
+ 
+ 
+ 
+-  szbar = nperiods * 4.0_WP * pi * frame%rho
++  if (trim(zUndType_G) == 'tri3pole') then
++    szbar = 1.5_wp * real(nperiods, kind=wp) * 4.0_WP * pi * frame%rho
++  else
++    szbar = nperiods * 4.0_WP * pi * frame%rho
++  end if
+ 
+ 
+ 
+diff -ruN a/puffin/lib/undulator/bfields.f90 b/puffin/lib/undulator/bfields.f90
+--- a/puffin/lib/undulator/bfields.f90
++++ b/puffin/lib/undulator/bfields.f90
+@@ -149,6 +149,21 @@
+ 
+ 
+ !  ####################################################
++!    Tri3pole case - 3-half-pole [1/2, -1, 1/2] planar radiator
++!    transversely uniform, total length 1.5*lambda_w
++
++  else if (und%undulator_type == 'tri3pole') then
++
++!$OMP WORKSHARE
++    bxj = 0.0_wp
++!$OMP END WORKSHARE
++
++!    END tri3pole field description
++!  ####################################################
++
++
++
++!  ####################################################
+ !    Helical case - helical wiggler with focusing
+ !    in x and y (and electron will wiggle in x and y)
+ 
+@@ -368,6 +383,48 @@
+ 
+ 
+ 
++!  ####################################################
++!    Tri3pole case - one three-pole segment of length 1.5 lambda_w,
++!    three half-sine poles with peak fields +1/2, -1, +1/2:
++!    By(z)/B0 = A(szt) * sin(szt) with szt = k_w * z in [0, 3*pi],
++!    A = 0.5 on [0, pi) and [2*pi, 3*pi], A = 1.0 on [pi, 2*pi),
++!    z measured from the entrance of the module; Bx = Bz = 0.
++!    Both field integrals vanish, so the electron leaves on the line it
++!    came in on and no entrance or exit matching is applied.
++!    K of the module = aw * (field factor of the lattice line);
++!    <(gamma x')^2> = 5 K^2 / 12.
++!    Limits: field on the plane y = 0 only (no dependence on x or y, no
++!    natural focusing); 1 period per module, an even number of steps per
++!    lambda_w, no taper and no in-undulator strong focusing (checked at
++!    setup); ux, uy and qUndEnds are ignored; the scaling (aw_rms, the
++!    reference resonant wavelength) is that of a planar undulator of the
++!    same aw.
++
++  else if (und%undulator_type == 'tri3pole') then
++
++    if ((szt >= 0.0_wp) .and. (szt < pi)) then
++!$OMP WORKSHARE
++      byj = 0.5_wp * sin(szt)
++!$OMP END WORKSHARE
++    else if ((szt >= pi) .and. (szt < 2.0_wp * pi)) then
++!$OMP WORKSHARE
++      byj = sin(szt)
++!$OMP END WORKSHARE
++    else if ((szt >= 2.0_wp * pi) .and. (szt <= 3.0_wp * pi)) then
++!$OMP WORKSHARE
++      byj = 0.5_wp * sin(szt)
++!$OMP END WORKSHARE
++    else
++!$OMP WORKSHARE
++      byj = 0.0_wp
++!$OMP END WORKSHARE
++    end if
++
++!    END tri3pole field description
++!  ####################################################
++
++
++
+ 
+ !  ####################################################
+ !    Helical case - helical wiggler with focusing
+@@ -566,6 +623,20 @@
+ !  ####################################################
+ 
+ 
++
++!  ####################################################
++!    Tri3pole case - transversely uniform (Bz = 0)
++
++  else if (und%undulator_type == 'tri3pole') then
++
++!$OMP WORKSHARE
++    bzj = 0.0_wp
++!$OMP END WORKSHARE
++
++!    END tri3pole field description
++!  ####################################################
++
++
+ 
+ !  ####################################################
+ !    Helical case - helical wiggler with focusing
+diff -ruN a/puffin/lib/undulator.f90 b/puffin/lib/undulator.f90
+--- a/puffin/lib/undulator.f90
++++ b/puffin/lib/undulator.f90
+@@ -107,7 +107,8 @@
+ 
+     ctx%integration%start_step = 0_ip  ! ...TEMP...
+ 
+-    if (.not. ctx%und%model_undulator_ends) call matchIn(szl, ctx%frame, ctx%und%n2col)
++    if ((.not. ctx%und%model_undulator_ends) .and. &
++        (trim(ctx%und%undulator_type) /= 'tri3pole')) call matchIn(szl, ctx%frame, ctx%und%n2col)
+ 
+   end if
+ 
+@@ -374,9 +375,10 @@
+ 
+   end if
+ 
+-  if (.not. ctx%und%model_undulator_ends) call matchOut(sZ, ctx%frame, ctx%und%n2col)
++  if ((.not. ctx%und%model_undulator_ends) .and. &
++      (trim(ctx%und%undulator_type) /= 'tri3pole')) call matchOut(sZ, ctx%frame, ctx%und%n2col)
+ 
+-  call correctTrans()  ! correct transverse motion at undulator exit
++  if (trim(ctx%und%undulator_type) /= 'tri3pole') call correctTrans()  ! correct transverse motion at undulator exit
+ 
+   ctx%lattice%current_und_index = ctx%lattice%current_und_index + 1_ip
+   qResume_G = .false.

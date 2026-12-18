@@ -1,0 +1,13 @@
+# upstream checkout and build products of puffin-tri3pole/build_puffin.sh
+puffin-tri3pole/Puffin/
+puffin-tri3pole/build/
+puffin-tri3pole/install/
+# results and logs written by the summation model
+summation-model/code/results/
+summation-model/code/log_*.txt
+# the entrance beam is downloaded separately (see summation-model/README.md)
+summation-model/input/entrance_beam/*.npy
+summation-model/input/entrance_beam/window.npz
+__pycache__/
+*.pyc
+.DS_Store
